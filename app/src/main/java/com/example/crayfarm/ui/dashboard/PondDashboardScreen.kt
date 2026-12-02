@@ -877,6 +877,7 @@ fun PondDashboardContent(
         return
     }
 
+    val canEditThresholds = user.role == "admin"
     thresholdSensorToEdit?.let { selectedSensor ->
         SensorThresholdDialog(
             user = user,
@@ -950,7 +951,11 @@ fun PondDashboardContent(
                         ) {}
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Press and hold a sensor card to change its threshold.",
+                            text = if (canEditThresholds) {
+                                "Press and hold a sensor card to edit its thresholds."
+                            } else {
+                                "Press and hold a sensor card to view its thresholds."
+                            },
                             fontSize = 11.sp,
                             color = Color(0xFF536078)
                         )
@@ -1817,7 +1822,7 @@ fun SensorCard(
     unit: String,
     status: String,
     statusColor: Color,
-    onLongClick: () -> Unit
+    onLongClick: (() -> Unit)?
 ) {
     Card(
         modifier = modifier
@@ -1828,6 +1833,7 @@ fun SensorCard(
                 shape = RoundedCornerShape(14.dp)
             )
             .combinedClickable(
+                enabled = onLongClick != null,
                 onClick = {},
                 onLongClick = onLongClick
             ),
@@ -1916,7 +1922,7 @@ fun WaterLevelCard(
     showValue: Boolean,
     status: String,
     statusColor: Color,
-    onLongClick: () -> Unit
+    onLongClick: (() -> Unit)?
 ) {
     Card(
         modifier = Modifier
@@ -1928,6 +1934,7 @@ fun WaterLevelCard(
                 shape = RoundedCornerShape(14.dp)
             )
             .combinedClickable(
+                enabled = onLongClick != null,
                 onClick = {},
                 onLongClick = onLongClick
             ),
@@ -2034,6 +2041,26 @@ fun SensorThresholdDialog(
                 else -> ""
             }
         )
+    }
+
+    if (user.role != "admin") {
+        val unit = sensor.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("${sensor.label} thresholds") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (sensor == AnalyticsSensor.TURBIDITY) {
+                        Text("Maximum: $firstValue$unit")
+                    } else {
+                        Text("Minimum: $firstValue$unit")
+                        Text("Maximum: $secondValue$unit")
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        )
+        return
     }
 
     var errorMessage by remember(sensor) {

@@ -24,13 +24,14 @@
  * /farms/{farmId}/ponds/{pondId}/history/{epochMilliseconds}
  */
 
-const char *DEVICE_ID = "CRAY-X7K9_Q2M8-V4R6_N1P3";
 const char *FIRMWARE_VERSION = "1.2.0";
 
 #define ENABLE_DATABASE
 #define ENABLE_USER_AUTH
 
 #include <WiFi.h>
+#include <Wire.h>
+#include <U8g2lib.h>
 #include <FirebaseClient.h>
 #include "ExampleFunctions.h"
 #include "CrayFarmWiFiProvisioning.h"
@@ -40,10 +41,16 @@ const char *FIRMWARE_VERSION = "1.2.0";
 #include <time.h>
 
 #if !__has_include("firebase_credentials.h")
-#error "Copy firebase_credentials.example.h to firebase_credentials.h and enter the ESP32 Firebase account credentials."
+#error "Download firebase_credentials.h from CrayFarm Admin and place it in this sketch folder."
 #endif
 
 #include "firebase_credentials.h"
+
+#ifndef CRAYFARM_DEVICE_ID
+#define CRAYFARM_DEVICE_ID "CRAY-X7K9_Q2M8-V4R6_N1P3"
+#endif
+
+const char *DEVICE_ID = CRAYFARM_DEVICE_ID;
 
 #define DATABASE_URL \
     "https://crayfarm-eb2ea-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -259,6 +266,73 @@ String buildReadingJson(
 );
 void printFirebaseError(const String &operation);
 
+namespace {
+constexpr int OLED_SDA = 21;
+constexpr int OLED_SCL = 22;
+U8G2_SSD1309_128X64_NONAME0_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
+bool oledReady = false;
+unsigned long lastOledReading = 0;
+
+void drawOledValue(int row, const char *label, float value, bool valid,
+                   const char *unit, int decimals)
+{
+    char line[32];
+    if (valid && isfinite(value))
+        snprintf(line, sizeof(line), "%s %.*f%s", label, decimals, value, unit);
+    else
+        snprintf(line, sizeof(line), "%s --", label);
+    oled.drawStr(0, row, line);
+}
+
+void showOledReadings(float temperature, bool temperatureConnected,
+                      float turbidity, bool turbidityConnected,
+                      float tds, bool tdsConnected, float ph, bool phConnected,
+                      float waterLevel, bool waterLevelConnected)
+{
+    if (!oledReady) return;
+    lastOledReading = millis();
+    oled.clearBuffer();
+    oled.drawStr(0, 9, WiFi.status() == WL_CONNECTED ? "CrayFarm  WiFi: ON" : "CrayFarm  WiFi: OFF");
+    drawOledValue(20, "Temp:", temperature, temperatureConnected, " C", 1);
+    drawOledValue(30, "pH:", ph, phConnected, "", 2);
+    drawOledValue(40, "Turbidity:", turbidity, turbidityConnected, "%", 1);
+    drawOledValue(50, "TDS:", tds, tdsConnected, " ppm", 0);
+    drawOledValue(60, "Depth:", waterLevel, waterLevelConnected, " cm", 1);
+    oled.sendBuffer();
+}
+
+void refreshLocalOled()
+{
+    if (!oledReady || millis() - lastOledReading < LATEST_UPLOAD_INTERVAL) return;
+    float temperature, turbidity, tds, ph, waterLevel;
+    bool temperatureConnected, turbidityConnected, tdsConnected, phConnected, waterLevelConnected;
+    readSensors(temperature, temperatureConnected, turbidity, turbidityConnected,
+                tds, tdsConnected, ph, phConnected, waterLevel, waterLevelConnected);
+    showOledReadings(temperature, temperatureConnected, turbidity, turbidityConnected,
+                     tds, tdsConnected, ph, phConnected, waterLevel, waterLevelConnected);
+}
+
+void beginOled()
+{
+    Wire.begin(OLED_SDA, OLED_SCL);
+    for (uint8_t address : {0x3C, 0x3D})
+    {
+        Wire.beginTransmission(address);
+        if (Wire.endTransmission() != 0) continue;
+        oled.setI2CAddress(address << 1);
+        oled.begin();
+        oled.setFont(u8g2_font_6x10_tf);
+        oled.clearBuffer();
+        oled.drawStr(0, 12, "CrayFarm starting");
+        oled.sendBuffer();
+        oledReady = true;
+        Serial.printf("OLED detected at 0x%02X\n", address);
+        return;
+    }
+    Serial.println("OLED not detected at 0x3C or 0x3D");
+}
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -289,6 +363,7 @@ void setup()
     analogSetPinAttenuation(TDS_PIN, ADC_11db);
     analogSetPinAttenuation(PH_PIN, ADC_11db);
 
+    beginOled();
     wifiProvisioning.begin(DEVICE_ID);
     wifiProvisioning.connectOrProvision();
     startFirebaseAfterWiFi();
@@ -300,6 +375,7 @@ void loop()
 {
     if (!wifiProvisioning.maintain())
     {
+        refreshLocalOled();
         return;
     }
 
@@ -310,6 +386,7 @@ void loop()
 
     if (!firebaseInitialized)
     {
+        refreshLocalOled();
         return;
     }
 
@@ -323,6 +400,7 @@ void loop()
 
     if (!app.ready())
     {
+        refreshLocalOled();
         return;
     }
 
@@ -337,6 +415,7 @@ void loop()
 
     if (!deviceLinked)
     {
+        refreshLocalOled();
         return;
     }
 
@@ -380,6 +459,9 @@ void loop()
         waterLevel,
         waterLevelConnected
     );
+
+    showOledReadings(temperature, temperatureConnected, turbidity, turbidityConnected,
+                     tds, tdsConnected, ph, phConnected, waterLevel, waterLevelConnected);
 
     if (latestDue)
     {

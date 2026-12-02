@@ -6,6 +6,7 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
+import com.google.firebase.database.ValueEventListener
 import java.util.Locale
 
 internal fun linkRegisteredDeviceAndCreatePond(
@@ -44,6 +45,39 @@ internal fun linkRegisteredDeviceAndCreatePond(
         .child(normalizedDeviceId)
     val linkedAt = System.currentTimeMillis()
 
+    // Keep the registry record synchronized until the claim finishes. A
+    // transaction can otherwise start with an empty local cache and abort.
+    deviceRef.addValueEventListener(object : ValueEventListener {
+        private var claimStarted = false
+
+        override fun onDataChange(snapshot: DataSnapshot) {
+            if (claimStarted) return
+            claimStarted = true
+            claimRegisteredDevice(
+                database, deviceRef, user, pondId, pondName, normalizedDeviceId,
+                linkedAt, onSuccess, onError,
+                onClaimComplete = { deviceRef.removeEventListener(this) }
+            )
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+            if (!claimStarted) onError(error.deviceVerificationMessage())
+        }
+    })
+}
+
+private fun claimRegisteredDevice(
+    database: DatabaseReference,
+    deviceRef: DatabaseReference,
+    user: CrayFarmUser,
+    pondId: String,
+    pondName: String,
+    normalizedDeviceId: String,
+    linkedAt: Long,
+    onSuccess: (PondSummary) -> Unit,
+    onError: (String) -> Unit,
+    onClaimComplete: () -> Unit
+) {
     deviceRef.runTransaction(
         object : Transaction.Handler {
             override fun doTransaction(
@@ -72,6 +106,7 @@ internal fun linkRegisteredDeviceAndCreatePond(
                 committed: Boolean,
                 currentData: DataSnapshot?
             ) {
+                onClaimComplete()
                 when {
                     error != null -> {
                         onError(error.deviceVerificationMessage())

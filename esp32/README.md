@@ -2,14 +2,18 @@
 
 ## Before uploading
 
-1. Create `CrayFarmTest/firebase_credentials.h` with the required
-   `CRAYFARM_FIREBASE_API_KEY`, `CRAYFARM_FIREBASE_USER_EMAIL`, and
-   `CRAYFARM_FIREBASE_USER_PASSWORD` constants.
-2. Keep that file local. It is ignored by Git and must not be committed.
-3. Use a dedicated Firebase Authentication account for the device rather than
-   an owner or worker account.
-4. Open `CrayFarmTest/CrayFarmTest.ino`, confirm the device ID and calibration
-   constants, and upload it from the Arduino IDE.
+1. In CrayFarm Admin, open **Devices** and choose **Create device**.
+2. Download `firebase_credentials.h` from the setup dialog and place it in
+   `CrayFarmTest/`. The file contains the generated Device ID and the dedicated
+   Firebase sign-in. Keep it private and local. Git ignores it.
+3. Open `CrayFarmTest/CrayFarmTest.ino`, check the calibration constants, and
+   upload the sketch from the Arduino IDE.
+4. In the Android app, scan the device's QR code to pair it with a pond. The QR
+   code is also available under **Device info** in CrayFarm Admin.
+
+For a previously configured board, keep its existing setup file. If it has a
+custom ID, set `CRAYFARM_DEVICE_ID` in that file to the board's current registered
+ID. Older files without that setting still use the sketch's legacy Device ID.
 
 Farm Wi-Fi credentials are no longer compiled into the sketch. The ESP32 saves
 them separately in non-volatile storage after phone-based provisioning.

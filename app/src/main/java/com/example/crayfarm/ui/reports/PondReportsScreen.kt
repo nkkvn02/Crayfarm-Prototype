@@ -558,6 +558,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
     val clearKey = remember(user.farmId) {
         "activitiesClearedAt_${user.farmId}"
     }
+    val canClearActivity = user.role == "admin"
     var clearedAt by remember(user.uid, user.farmId) {
         mutableStateOf(activityPrefs.getLong(clearKey, 0L))
     }
@@ -595,7 +596,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
                 activities = allActivities
                     .asSequence()
                     .filter { activity ->
-                        activity.timestamp > clearedAt &&
+                        (!canClearActivity || activity.timestamp > clearedAt) &&
                             (user.role == "admin" ||
                                 activity.actorUid == user.uid ||
                                 activity.targetUid == user.uid)
@@ -614,7 +615,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
         onDispose { activityLogsQuery.removeEventListener(listener) }
     }
 
-    if (showClearConfirmation) {
+    if (canClearActivity && showClearConfirmation) {
         AlertDialog(
             onDismissRequest = { showClearConfirmation = false },
             title = { Text("Clear recent activities?", fontWeight = FontWeight.Bold) },
@@ -660,7 +661,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
                     subtitle = "Recent actions and important system events"
                 )
             }
-            if (activities.isNotEmpty()) {
+            if (canClearActivity && activities.isNotEmpty()) {
                 TextButton(onClick = { showClearConfirmation = true }) {
                     Text(
                         text = "Clear",
