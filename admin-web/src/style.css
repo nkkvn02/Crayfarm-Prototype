@@ -272,6 +272,8 @@
 /* Exact CrayFarm Android palette alignment */
 th{color:#68708a;background:#f7f9ff}td,th{border-bottom-color:#e4e9f0}tbody tr:hover{background:#f9faff}
 .avatar,.farm-avatar,.device-icon{background:#dde2ff;color:#2639a6}
+.farm-avatar{position:relative;width:56px;height:56px;overflow:hidden}
+.farm-thumbnail{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .role-badge{background:#e9edf7;color:#536078}.record-state.archived{background:#e9edf7;color:#68708a}
 dl{border-color:#d4d8e5}dt,dd{border-bottom-color:#e4e9f0}dt{color:#68708a;background:#f7f9ff}
 .center{background:#e9edf7}.farm-card:hover{border-color:#bfc8ff;box-shadow:0 12px 28px rgba(23,32,74,.12)}

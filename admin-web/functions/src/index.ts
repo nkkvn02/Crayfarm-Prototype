@@ -5,6 +5,7 @@ import {onCall, HttpsError} from 'firebase-functions/v2/https';
 import {action, deviceAction, key, publicDevice, publicFarm, publicFormerWorker, publicMember, publicPond, publicUser, requireAdmin, sameOperation} from './core';
 import {execute} from './workflow';
 import {readDeviceInfo, saveDeviceInfo} from './deviceInfo';
+import {readFarmPhotos} from './farmPhotos';
 import {listAssignmentPonds, updateDeviceAssignment} from './deviceAssignment';
 import {countOverviewInventory} from './overviewInventory';
 import {archivedResignations, matchesDirectoryFilters, summarizeOverviewAccounts} from './inactiveAccounts';
@@ -119,6 +120,7 @@ export const farmDirectory = endpoint(async data => {
   } while(cursor && farms.length < 25 && pages < 5);
   return {farms:farms.slice(0,25),cursor:cursor ?? null};
 });
+export const farmPhotos = endpoint(data => readFarmPhotos(db, data.farmIds));
 export const farmDetails = endpoint(async data => {
   const farmId = key(data.farmId);
   const farm = await farmScalars(farmId);

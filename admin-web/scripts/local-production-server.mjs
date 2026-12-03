@@ -11,6 +11,7 @@ const {getDatabase} = functionsRequire('firebase-admin/database');
 const {action, deviceAction, key, publicDevice, publicFarm, publicFormerWorker, publicMember, publicPond, publicUser, sameOperation} = functionsRequire('./lib/core.js');
 const {execute} = functionsRequire('./lib/workflow.js');
 const {readDeviceInfo, saveDeviceInfo} = functionsRequire('./lib/deviceInfo.js');
+const {readFarmPhotos} = functionsRequire('./lib/farmPhotos.js');
 const {listAssignmentPonds, updateDeviceAssignment} = functionsRequire('./lib/deviceAssignment.js');
 const {countOverviewInventory} = functionsRequire('./lib/overviewInventory.js');
 const {filterHumanAccounts, readDeviceRegistryPage} = functionsRequire('./lib/deviceRegistry.js');
@@ -233,6 +234,10 @@ const handlers = {
     const farms=[];let pages=0;
     do{const page=await auth.listUsers(25,cursor);for(const user of page.users){const owner=await profile(user);if(owner.role!=='admin'||!owner.farmId)continue;farms.push(publicFarm(owner.farmId,await farmScalars(owner.farmId),owner));}cursor=page.pageToken;pages++;}while(cursor&&farms.length<25&&pages<5);
     return {farms:farms.slice(0,25),cursor:cursor??null};
+  },
+  farmPhotos: async data => {
+    try { return await readFarmPhotos(db, data.farmIds); }
+    catch (error) { throw deviceFailure(error); }
   },
   farmDetails: readFarmDetails,
   pondReportLocations: async data => {
