@@ -1,5 +1,11 @@
 # Firebase security rules
 
+`database.rules.production.snapshot.json` captures the verified production rules
+after the owner-only threshold update on December 3, 2026. Farm members can read
+thresholds, while same-farm admins can edit them. Existing pond rename and delete
+checks and ESP32 reading writes are preserved. Compare this snapshot with live
+rules before any future deployment.
+
 `database.rules.baseline.json` is a strict, reviewable starting point. It is
 not referenced by `firebase.json` and must not be deployed as-is: writes are
 intentionally denied until CrayFarm's trusted-write design is completed.
