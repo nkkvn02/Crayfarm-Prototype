@@ -269,9 +269,32 @@ function App(){
  }
  const overviewCounts = {...counts, ...inventory};
  if(!ready)return <div className="center">Verifying your session…</div>;
- if(!user)return <main className="login"><section className="intro"><div className="brand"><span className="brand-mark"><Sprout size={21}/></span><span>CrayFarm</span></div><div className="intro-copy"><span className="eyebrow">OPERATIONS CONSOLE</span><h1>Manage every farm<br/>with confidence.</h1><p>Secure oversight for people, farms, ponds, and connected devices.</p></div></section><form onSubmit={e=>{e.preventDefault();void run(async()=>{await signInWithEmailAndPassword(auth,email,password);});}}><div className="mobile-brand brand"><span className="brand-mark"><Sprout size={20}/></span><span>CrayFarm</span></div><span className="form-icon"><ShieldCheck size={22}/></span><h2>Welcome back</h2><p>Sign in to the administration console.</p><label>Email address<input type="email" required autoComplete="username" placeholder="admin@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy?'Signing in…':'Sign in securely'}<LogIn size={17}/></button></form></main>;
+ if(!user)return (
+  <main className="login">
+   <section className="intro">
+    <img className="sign-in-logo" src="/craysense-logo.png" width={300} height={100} alt="CraySense Water Monitoring System"/>
+    <div className="intro-copy">
+     <span className="eyebrow">OPERATIONS CONSOLE</span>
+     <h1>Manage every farm<br/>with confidence.</h1>
+     <p>Secure oversight for people, farms, ponds, and connected devices.</p>
+    </div>
+   </section>
+   <form onSubmit={e=>{e.preventDefault();void run(async()=>{await signInWithEmailAndPassword(auth,email,password);});}}>
+    <div className="mobile-brand">
+     <img className="sign-in-logo" src="/craysense-logo.png" width={300} height={100} alt="CraySense Water Monitoring System"/>
+    </div>
+    <span className="form-icon"><ShieldCheck size={22}/></span>
+    <h2>Welcome back</h2>
+    <p>Sign in to the administration console.</p>
+    <label>Email address<input type="email" required autoComplete="username" placeholder="admin@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+    <label>Password<input type="password" required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
+    {error&&<p role="alert" className="error">{error}</p>}
+    <button disabled={busy}>{busy?'Signing in…':'Sign in securely'}<LogIn size={17}/></button>
+   </form>
+  </main>
+ );
  if(!allowed)return <main className="center"><span className="state-icon danger-state"><CircleOff size={28}/></span><h1>Access not authorized</h1><p>{error || 'This account does not have website administrator access.'}</p><button onClick={()=>void signOut(auth)}><LogOut size={17}/>Sign out</button></main>;
- return <div className="shell"><aside><div className="brand"><span className="brand-mark"><Sprout size={20}/></span><span>CrayFarm</span></div><span className="console-label">ADMIN CONSOLE</span><nav aria-label="Primary navigation">{navItems.map(({label,icon:Icon})=><button className={tab===label?'nav active':'nav'} key={label} aria-current={tab===label?'page':undefined} onClick={()=>setTab(label)}><span className="nav-icon"><Icon size={18}/></span>{label}</button>)}</nav><div className="aside-bottom"><div className="admin-account"><span className="admin-avatar"><UserRound size={16}/></span><div><small>Administrator</small><p>{user.email}</p></div></div><button className="nav signout" onClick={()=>void signOut(auth)}><span className="nav-icon"><LogOut size={18}/></span>Sign out</button></div></aside><main className="workspace"><header><div><span className="breadcrumb">CrayFarm / {tab}</span><h1 ref={heading} tabIndex={-1}>{tab}</h1></div></header>{useEmulators&&<div className="banner"><Database size={18}/>Test environment</div>}{error&&<p role="alert" className="error"><AlertTriangle size={18}/>{error}</p>}{notice&&<p role="status" className="banner"><CheckCircle2 size={18}/>{notice}</p>}
+ return <div className="shell"><aside><div className="brand"><span className="brand-mark"><img src="/craysense-mark.png" width={32} height={32} alt=""/></span><span>Cray<span className="brand-accent">Sense</span></span></div><span className="console-label">ADMIN CONSOLE</span><nav aria-label="Primary navigation">{navItems.map(({label,icon:Icon})=><button className={tab===label?'nav active':'nav'} key={label} aria-current={tab===label?'page':undefined} onClick={()=>setTab(label)}><span className="nav-icon"><Icon size={18}/></span>{label}</button>)}</nav><div className="aside-bottom"><div className="admin-account"><span className="admin-avatar"><UserRound size={16}/></span><div><small>Administrator</small><p>{user.email}</p></div></div><button className="nav signout" onClick={()=>void signOut(auth)}><span className="nav-icon"><LogOut size={18}/></span>Sign out</button></div></aside><main className="workspace"><header><div><span className="breadcrumb">CraySense / {tab}</span><h1 ref={heading} tabIndex={-1}>{tab}</h1></div></header>{useEmulators&&<div className="banner"><Database size={18}/>Test environment</div>}{error&&<p role="alert" className="error"><AlertTriangle size={18}/>{error}</p>}{notice&&<p role="status" className="banner"><CheckCircle2 size={18}/>{notice}</p>}
  {tab==='Overview'&&<><div className="page-actions"><button className="secondary" disabled={busy} onClick={()=>void run(count)}><RefreshCw size={16} className={busy?'spin':''}/>{busy?'Refreshing…':'Refresh data'}</button></div><div className="cards">{overviewCards.map(card => (
   <button type="button" key={card.key} className={`metric metric-${card.key}`} onClick={() => openOverviewCard(card)}>
     <span className="metric-icon"><card.icon size={23} aria-hidden="true"/></span>

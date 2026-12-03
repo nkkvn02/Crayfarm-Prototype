@@ -81,9 +81,9 @@ function DeviceDetails({device, apiKey, api, onClose}: {device:Device;apiKey:str
           <h3>Device QR code</h3>
           {canScan
             ? <QRCodeSVG value={`CRAYFARM_DEVICE:${deviceId}`} size={200} marginSize={4}
-                level="M" title={`CrayFarm QR code for ${deviceId}`}/>
-            : <p>This device ID is incompatible with the CrayFarm scanner.</p>}
-          {canScan && <small>Scan in CrayFarm when adding a pond.</small>}
+                level="M" title={`CraySense device QR code for ${deviceId}`}/>
+            : <p>This device ID is incompatible with the Android app’s scanner.</p>}
+          {canScan && <small>Scan with the Android app when adding a pond.</small>}
           {info?.setupAvailable && (
             <button type="button" className="secondary compact" disabled={downloading}
               onClick={() => void downloadSetup()}>

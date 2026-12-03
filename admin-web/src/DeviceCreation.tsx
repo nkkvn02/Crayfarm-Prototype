@@ -81,8 +81,8 @@ export default function DeviceCreation({open, actorUid, apiKey, api, onClose, on
           <div className="device-qr">
             <h3>Device QR code</h3>
             <QRCodeSVG value={`CRAYFARM_DEVICE:${setup.deviceId}`} size={164} marginSize={4}
-              level="M" title={`CrayFarm QR code for ${setup.deviceId}`}/>
-            <small>Scan in CrayFarm to pair with a pond.</small>
+              level="M" title={`CraySense device QR code for ${setup.deviceId}`}/>
+            <small>Scan with the Android app to pair with a pond.</small>
           </div>
           <div className="device-creation-download">
             <p>{setup.setupAvailable ? 'You can download the private setup file again from Device info.' : 'Download the private setup file before closing.'} Place it in the ESP32 sketch folder and flash the board.</p>
@@ -91,7 +91,7 @@ export default function DeviceCreation({open, actorUid, apiKey, api, onClose, on
         </div>
       ) : (
         <>
-          <p>CrayFarm will generate the Device ID and register a dedicated ESP32 sign-in.</p>
+          <p>CraySense will generate the Device ID and register a dedicated ESP32 sign-in.</p>
           {error && <p role="alert" className="error">{error}</p>}
           <button type="button" disabled={creating} onClick={() => void create()}>
             <Plus size={17} aria-hidden="true"/>{creating ? 'Creating…' : request ? 'Resume setup' : 'Create device'}

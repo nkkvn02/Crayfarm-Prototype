@@ -1,4 +1,4 @@
-# CrayFarm admin website
+# CraySense Admin website
 
 Private React/TypeScript administration website for the existing Firebase project `crayfarm-eb2ea`. The runtime does not seed, manufacture, or display placeholder records. Registered users come from Firebase Authentication and profile fields are joined from the existing Realtime Database paths.
 
