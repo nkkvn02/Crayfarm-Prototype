@@ -44,7 +44,7 @@ fun parseDeviceQrPayload(payload: String?): DeviceQrParseResult {
 
     if (!cleanPayload.startsWith(CRAYFARM_DEVICE_QR_PREFIX)) {
         return DeviceQrParseResult.Error(
-            "This QR code is not a CrayFarm device label."
+            "This QR code is not a CraySense device label."
         )
     }
 
@@ -54,7 +54,7 @@ fun parseDeviceQrPayload(payload: String?): DeviceQrParseResult {
 
     if (rawDeviceId.isEmpty()) {
         return DeviceQrParseResult.Error(
-            "The CrayFarm QR code does not contain a Device ID."
+            "The CraySense QR code does not contain a Device ID."
         )
     }
 

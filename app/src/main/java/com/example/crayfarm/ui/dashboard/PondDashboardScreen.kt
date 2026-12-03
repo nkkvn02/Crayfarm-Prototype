@@ -24,6 +24,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1372,12 +1374,13 @@ fun PondAlertsScreen(
                 }
             }
 
-            Row(
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AlertFilter.entries.forEach { filter ->
                     val selected = selectedFilter == filter
@@ -1509,14 +1512,6 @@ fun PondAlertCard(
         else -> alertSeverityColor(alert.severity)
     }
 
-    val lifecycleLabel = buildList {
-        add(alert.severity.ifBlank { "WARNING" }.uppercase())
-        add(if (alert.resolved) "Resolved" else "Active")
-        if (alert.acknowledged) {
-            add("Acknowledged")
-        }
-    }.joinToString(" • ")
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1579,12 +1574,34 @@ fun PondAlertCard(
                     )
                 }
 
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    text = lifecycleLabel,
+                    text = alert.severity.ifBlank { "Warning" }.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = lifecycleColor,
+                    color = alertSeverityColor(alert.severity),
                     fontWeight = FontWeight.Bold
                 )
+                Text(
+                    text = if (alert.resolved) "Resolved" else "Active",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (alert.resolved) SafeGreen else Color(0xFF536078),
+                    fontWeight = FontWeight.Bold
+                )
+                if (alert.acknowledged) {
+                    Text(
+                        text = "Acknowledged",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Blue,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))

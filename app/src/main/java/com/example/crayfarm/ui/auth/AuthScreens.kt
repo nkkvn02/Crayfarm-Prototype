@@ -73,6 +73,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -277,11 +279,10 @@ private fun CrayFarmBrandPill(
                 shape = CircleShape
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "C",
-                        color = Blue,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
+                    Image(
+                        painter = painterResource(R.drawable.craysense_mark),
+                        contentDescription = null,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
@@ -289,7 +290,7 @@ private fun CrayFarmBrandPill(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = "CRAYFARM",
+                text = "CraySense",
                 color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -548,7 +549,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(5.dp))
 
             Text(
-                text = "Sign in to your CrayFarm account",
+                text = "Sign in to your CraySense account",
                 color = Color(0xFFDCE2FF),
                 fontSize = 14.sp
             )
@@ -567,7 +568,7 @@ fun LoginScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "CrayFarm Login",
+                        text = "CraySense Login",
                         color = Color(0xFF17204A),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
@@ -771,7 +772,7 @@ fun LoginScreen(
                 enabled = !isLoading
             ) {
                 Text(
-                    text = "New to CrayFarm? Create an account",
+                    text = "New to CraySense? Create an account",
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -844,7 +845,7 @@ fun ForgotPasswordScreen(
             )
             Spacer(modifier = Modifier.height(7.dp))
             Text(
-                text = "We'll send a reset link to your CrayFarm email.",
+                text = "We'll send a reset link to your CraySense email.",
                 color = Color(0xFFDCE2FF),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -2627,7 +2628,7 @@ fun LoadingScreen() {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Loading CrayFarm...",
+                text = "Loading CraySense...",
                 color = Color.White
             )
         }

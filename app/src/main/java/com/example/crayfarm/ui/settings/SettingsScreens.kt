@@ -92,6 +92,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Opacity
@@ -1702,7 +1706,7 @@ fun AccountSettingsScreen(
             },
             text = {
                 Text(
-                    text = "Are you sure you want to log out of your CrayFarm account?"
+                    text = "Are you sure you want to log out of your CraySense account?"
                 )
             },
             confirmButton = {
@@ -2058,7 +2062,7 @@ fun AccountSettingsScreen(
             },
             text = {
                 Text(
-                    text = "Are you sure you want to update your CrayFarm account password?"
+                    text = "Are you sure you want to update your CraySense account password?"
                 )
             },
             confirmButton = {
@@ -2317,6 +2321,7 @@ fun AccountSettingsScreen(
                 if (user.role == "admin") {
                     item {
                         SettingsOptionCard(
+                            icon = Icons.Rounded.Edit,
                             title = "Change Name",
                             subtitle = displayedName,
                             onClick = {
@@ -2330,6 +2335,7 @@ fun AccountSettingsScreen(
 
                 item {
                     SettingsOptionCard(
+                        icon = Icons.Rounded.Email,
                         title = "Change Email",
                         subtitle = displayedEmail,
                         onClick = {
@@ -2343,6 +2349,7 @@ fun AccountSettingsScreen(
 
                 item {
                     SettingsOptionCard(
+                        icon = Icons.Rounded.Lock,
                         title = "Update Password",
                         subtitle = "Change your account password",
                         onClick = {
@@ -2357,7 +2364,8 @@ fun AccountSettingsScreen(
 
                 item {
                     SettingsOptionCard(
-                        title = "Logout",
+                        icon = Icons.AutoMirrored.Rounded.ExitToApp,
+                        title = "Sign out",
                         subtitle = "Sign out of this device",
                         onClick = {
                             showLogoutConfirmation = true
@@ -2381,7 +2389,8 @@ fun AccountSettingsScreen(
 
                     item {
                         SettingsOptionCard(
-                            title = "Resign / Leave Farm",
+                            icon = Icons.Rounded.PersonRemove,
+                            title = "Leave farm",
                             subtitle = "Leave your current farm and notify the owner",
                             danger = true,
                             onClick = {

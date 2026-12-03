@@ -145,6 +145,10 @@ internal fun deletePondAndReleaseDevice(
     onSuccess: () -> Unit,
     onError: (String) -> Unit
 ) {
+    if (!canAddPond(user.role)) {
+        onError("Only the farm owner can delete ponds.")
+        return
+    }
     if (user.farmId.isBlank()) {
         onError("This account is not connected to a farm.")
         return

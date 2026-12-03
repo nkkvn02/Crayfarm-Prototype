@@ -448,7 +448,7 @@ fun PondReportsScreen(
                                             )
 
                                         csvExportLauncher.launch(
-                                            "CrayFarm_${safePondName}_${selectedRange.name}_$dateText.csv"
+                                            "CraySense_${safePondName}_${selectedRange.name}_$dateText.csv"
                                         )
                                     },
                                     modifier = Modifier
@@ -492,7 +492,7 @@ fun PondReportsScreen(
                                                 )
 
                                             pdfExportLauncher.launch(
-                                                "CrayFarm_${safePondName}_${selectedRange.name}_$dateText.pdf"
+                                                "CraySense_${safePondName}_${selectedRange.name}_$dateText.pdf"
                                             )
                                         } catch (exception: Exception) {
                                             Toast.makeText(
@@ -548,35 +548,30 @@ fun PondReportsScreen(
 
 @Composable
 private fun FarmActivityReportSection(user: CrayFarmUser) {
-    val context = LocalContext.current
-    val activityPrefs = remember(user.uid) {
-        context.getSharedPreferences(
-            "crayfarm_dashboard_${user.uid}",
-            android.content.Context.MODE_PRIVATE
-        )
+    val retentionMillis = 30L * 24 * 60 * 60 * 1000
+    val initialCutoff = remember(user.farmId) { System.currentTimeMillis() - retentionMillis }
+    var cutoff by remember(initialCutoff) { mutableStateOf(initialCutoff) }
+    LaunchedEffect(initialCutoff) {
+        while (true) {
+            delay(60_000L)
+            cutoff = System.currentTimeMillis() - retentionMillis
+        }
     }
-    val clearKey = remember(user.farmId) {
-        "activitiesClearedAt_${user.farmId}"
-    }
-    val canClearActivity = user.role == "admin"
-    var clearedAt by remember(user.uid, user.farmId) {
-        mutableStateOf(activityPrefs.getLong(clearKey, 0L))
-    }
-    var showClearConfirmation by remember { mutableStateOf(false) }
     var showAllActivities by remember { mutableStateOf(false) }
     var activities by remember { mutableStateOf<List<ActivityLog>>(emptyList()) }
     var errorMessage by remember { mutableStateOf("") }
 
-    val activityLogsQuery = remember(user.farmId) {
+    val activityLogsQuery = remember(user.farmId, initialCutoff) {
         FirebaseDatabase.getInstance()
             .getReference("farms")
             .child(user.farmId)
             .child("activityLogs")
             .orderByChild("timestamp")
+            .startAt(initialCutoff.toDouble())
             .limitToLast(100)
     }
 
-    DisposableEffect(activityLogsQuery, clearedAt, user.role, user.uid) {
+    DisposableEffect(activityLogsQuery, user.role, user.uid) {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val allActivities = snapshot.children.map { child ->
@@ -596,10 +591,9 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
                 activities = allActivities
                     .asSequence()
                     .filter { activity ->
-                        (!canClearActivity || activity.timestamp > clearedAt) &&
-                            (user.role == "admin" ||
-                                activity.actorUid == user.uid ||
-                                activity.targetUid == user.uid)
+                        user.role == "admin" ||
+                            activity.actorUid == user.uid ||
+                            activity.targetUid == user.uid
                     }
                     .sortedByDescending { it.timestamp }
                     .toList()
@@ -615,74 +609,27 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
         onDispose { activityLogsQuery.removeEventListener(listener) }
     }
 
-    if (canClearActivity && showClearConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirmation = false },
-            title = { Text("Clear recent activities?", fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "This clears the activity list for you on this device. " +
-                        "Farm activity records remain stored in Firebase."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val timestamp = System.currentTimeMillis()
-                        activityPrefs.edit().putLong(clearKey, timestamp).apply()
-                        clearedAt = timestamp
-                        activities = emptyList()
-                        showClearConfirmation = false
-                    }
-                ) {
-                    Text(
-                        text = "Clear",
-                        color = Color(0xFFC62828),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirmation = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
+    val recentActivities = remember(activities, cutoff) {
+        activities.filter { it.timestamp >= cutoff }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                ReportSectionHeader(
-                    title = "Farm activity",
-                    subtitle = "Recent actions and important system events"
-                )
-            }
-            if (canClearActivity && activities.isNotEmpty()) {
-                TextButton(onClick = { showClearConfirmation = true }) {
-                    Text(
-                        text = "Clear",
-                        color = Color(0xFFC62828),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
+        ReportSectionHeader(
+            title = "Farm activity",
+            subtitle = "Actions and system events from the last 30 days"
+        )
 
         when {
             errorMessage.isNotBlank() -> {
                 ReportEmptyCard("Unable to load activities: $errorMessage")
             }
 
-            activities.isEmpty() -> {
-                ReportEmptyCard("No activity has been recorded yet.")
+            recentActivities.isEmpty() -> {
+                ReportEmptyCard("No farm activity in the last 30 days.")
             }
 
             else -> {
-                activities
+                recentActivities
                     .let { list ->
                         if (showAllActivities) list else list.take(5)
                     }
@@ -690,7 +637,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
                     ReportActivityCard(activity = activity)
                 }
 
-                if (activities.size > 5) {
+                if (recentActivities.size > 5) {
                     TextButton(
                         onClick = { showAllActivities = !showAllActivities },
                         modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -699,7 +646,7 @@ private fun FarmActivityReportSection(user: CrayFarmUser) {
                             text = if (showAllActivities) {
                                 "Show less"
                             } else {
-                                "Show all ${activities.size} activities"
+                                "Show all ${recentActivities.size} activities"
                             },
                             color = Blue,
                             fontWeight = FontWeight.Bold
@@ -838,7 +785,13 @@ fun ReportOverviewCard(
                     label = "Critical",
                     value = summary.criticalAlertCount.toString()
                 )
+            }
 
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 ReportOverviewMetric(
                     modifier = Modifier.weight(1f),
                     label = "Resolved",
@@ -1247,7 +1200,7 @@ private fun buildPondReportPdfBytes(
     startPage()
 
     drawSingleLine(
-        value = "CRAYFARM POND REPORT",
+        value = "CraySense POND REPORT",
         paint = headingPaint,
         extraAfter = 5f
     )
@@ -1415,7 +1368,7 @@ private fun buildPondReportCsv(
         Locale.getDefault()
     ).format(Date())
 
-    builder.appendLine("CRAYFARM POND REPORT")
+    builder.appendLine("CraySense POND REPORT")
     builder.appendLine(
         "Pond,${csvEscape(pond.pondName)}"
     )

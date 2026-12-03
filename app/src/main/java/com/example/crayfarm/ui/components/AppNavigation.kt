@@ -190,7 +190,7 @@ fun PageHeader(title: String) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "CRAYFARM",
+                text = "CraySense",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.62f),
                 fontSize = 8.sp,

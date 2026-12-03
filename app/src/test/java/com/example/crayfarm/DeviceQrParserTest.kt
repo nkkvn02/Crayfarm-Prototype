@@ -20,7 +20,7 @@ class DeviceQrParserTest {
 
         assertTrue(result is DeviceQrParseResult.Error)
         assertEquals(
-            "This QR code is not a CrayFarm device label.",
+            "This QR code is not a CraySense device label.",
             (result as DeviceQrParseResult.Error).message
         )
     }

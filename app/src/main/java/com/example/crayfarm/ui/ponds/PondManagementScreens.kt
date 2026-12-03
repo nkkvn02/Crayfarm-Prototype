@@ -220,7 +220,7 @@ fun PondSelectionScreen(
             },
             text = {
                 Text(
-                    text = "Are you sure you want to log out of your CrayFarm account?"
+                    text = "Are you sure you want to log out of your CraySense account?"
                 )
             },
             confirmButton = {
@@ -262,7 +262,8 @@ fun PondSelectionScreen(
         )
     }
 
-    pondToEdit?.let { pond ->
+    val canManagePonds = canAddPond(user.role)
+    pondToEdit?.takeIf { canManagePonds }?.let { pond ->
         EditPondNameDialog(
             user = user,
             pond = pond,
@@ -281,7 +282,7 @@ fun PondSelectionScreen(
         )
     }
 
-    pondToDelete?.let { pond ->
+    pondToDelete?.takeIf { canManagePonds }?.let { pond ->
         DeletePondDialog(
             user = user,
             pond = pond,
@@ -364,13 +365,14 @@ fun PondSelectionScreen(
                         fontSize = 13.sp
                     )
 
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Text(
-                        text = "Tap the menu to rename. Press and hold a pond to delete it.",
-                        color = Color(0xFFBFC8FF),
-                        fontSize = 11.sp
-                    )
+                    if (canManagePonds) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "Tap the menu to rename. Press and hold a pond to delete it.",
+                            color = Color(0xFFBFC8FF),
+                            fontSize = 11.sp
+                        )
+                    }
                 }
             }
 
@@ -424,6 +426,7 @@ fun PondSelectionScreen(
                         ) { pond ->
                             PondSelectionCard(
                                 pond = pond,
+                                canManagePonds = canManagePonds,
                                 onOpenClick = {
                                     onPondSelected(pond)
                                 },
@@ -462,6 +465,7 @@ fun PondSelectionScreen(
 @Composable
 fun PondSelectionCard(
     pond: PondSummary,
+    canManagePonds: Boolean,
     onOpenClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -479,9 +483,7 @@ fun PondSelectionCard(
                 onClick = {
                     onOpenClick()
                 },
-                onLongClick = {
-                    onDeleteClick()
-                }
+                onLongClick = onDeleteClick.takeIf { canManagePonds }
             ),
         colors = CardDefaults.cardColors(
             containerColor = Color.White
@@ -500,7 +502,7 @@ fun PondSelectionCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Surface(
+                if (canManagePonds) Surface(
                     modifier = Modifier
                         .size(32.dp)
                         .clickable {
@@ -869,6 +871,10 @@ private fun updatePondName(
     onSuccess: () -> Unit,
     onError: (String) -> Unit
 ) {
+    if (!canAddPond(user.role)) {
+        onError("Only the farm owner can rename ponds.")
+        return
+    }
     if (user.farmId.isBlank()) {
         onError("This account is not connected to a farm.")
         return

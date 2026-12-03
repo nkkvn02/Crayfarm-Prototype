@@ -18,7 +18,7 @@ object CrayFarmNotificationHelper {
     private const val CHANNEL_ID = "crayfarm_pond_alerts"
     private const val CHANNEL_NAME = "Pond Alerts"
     private const val CHANNEL_DESCRIPTION =
-        "Local notifications for unsafe CrayFarm pond readings"
+        "Local notifications for unsafe CraySense pond readings"
 
     fun createNotificationChannel(
         context: Context

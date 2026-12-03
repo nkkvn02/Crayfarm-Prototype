@@ -333,7 +333,7 @@ fun DeviceQrScannerScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    text = "Only scan labels beginning with CRAYFARM_DEVICE:",
+                    text = "Scan the QR code on your CraySense device label.",
                     modifier = Modifier.padding(14.dp),
                     color = Color.White,
                     style = MaterialTheme.typography.bodySmall,

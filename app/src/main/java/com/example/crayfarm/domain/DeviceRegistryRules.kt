@@ -66,7 +66,7 @@ internal fun determineDeviceEligibility(
 
 internal fun DeviceEligibility.userMessage(): String = when (this) {
     DeviceEligibility.AVAILABLE -> ""
-    DeviceEligibility.NOT_REGISTERED -> "Device not registered in CrayFarm."
+    DeviceEligibility.NOT_REGISTERED -> "Device not registered in CraySense."
     DeviceEligibility.INACTIVE -> "This device is not available for use."
     DeviceEligibility.ALREADY_ASSIGNED ->
         "This device is already linked to another pond."

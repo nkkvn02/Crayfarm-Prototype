@@ -69,6 +69,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -542,9 +544,10 @@ fun EmployeesScreen(
 
                 item {
                     Text(
-                        text = "Enter the worker's 6-digit request code.",
+                        text = "Worker request code",
                         fontSize = 13.sp,
-                        color = Color.Gray
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF17204A)
                     )
                 }
 
@@ -559,8 +562,10 @@ fun EmployeesScreen(
                             foundRequest = null
                             message = ""
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Employee request code") },
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Worker request code"
+                        },
+                        placeholder = { Text("Enter the 6-digit code") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
@@ -675,17 +680,19 @@ fun EmployeesScreen(
 
                 if (message.isNotBlank()) {
                     item {
-                        Text(
-                            text = message,
-                            color = if (messageIsSuccess) {
-                                SafeGreen
-                            } else {
-                                Color(0xFFC62828)
-                            },
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        val feedbackColor = if (messageIsSuccess) SafeGreen else Color(0xFFC62828)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = feedbackColor.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = message,
+                                color = feedbackColor,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 }
 
