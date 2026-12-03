@@ -11,6 +11,7 @@ import {archivedResignations, matchesDirectoryFilters, summarizeOverviewAccounts
 import {filterHumanAccounts, readDeviceRegistryPage} from './deviceRegistry';
 import {createDevice, DeviceProvisioningError} from './deviceProvisioning';
 import {deviceSetupKey, readDeviceSetup} from './deviceSetup';
+import {reportLocations, readPondReport} from './pondReports';
 import {changeDeviceRecord, deleteRegisteredDevice, resumeMatchingDeviceOperation, type DeviceOperationResult} from './deviceLifecycle';
 const usingEmulators=process.env.FUNCTIONS_EMULATOR==='true';
 const app = initializeApp({databaseURL:usingEmulators?'https://demo-crayfarm-default-rtdb.firebaseio.com':'https://crayfarm-eb2ea-default-rtdb.asia-southeast1.firebasedatabase.app'});
@@ -171,6 +172,17 @@ export const deviceDirectory = endpoint(async data => {
   const {entries, cursor} = await readDeviceRegistryPage(db, 25, data.cursor);
   const devices = await Promise.all(entries.map(entry => deviceView(entry.id, entry.value)));
   return {devices:devices.filter(device=>!data.status||device.status===data.status),cursor};
+});
+export const pondReportLocations = endpoint(data => reportLocations(app, db, data.farmId,
+  usingEmulators ? process.env.FIREBASE_DATABASE_EMULATOR_HOST ?? '127.0.0.1:9000' : undefined));
+export const pondReport = endpoint(async data => {
+  try { return await readPondReport(db, data); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'report-too-large') {
+      throw new HttpsError('failed-precondition', 'Choose a shorter period to download this report.');
+    }
+    throw error;
+  }
 });
 export const deviceInfo = endpoint(data => readDeviceInfo(db, data.deviceId, backupKey));
 export const deviceSetup = endpoint(data => readDeviceSetup(db, data.deviceId, backupKey));

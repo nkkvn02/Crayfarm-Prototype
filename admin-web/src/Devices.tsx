@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {AlertTriangle, Cpu, Download, Plus, QrCode, RefreshCw, Search, ToggleLeft, ToggleRight, Trash2, X} from 'lucide-react';
+import {AlertTriangle, Cpu, Download, FileText, Plus, QrCode, RefreshCw, Search, ToggleLeft, ToggleRight, Trash2, X} from 'lucide-react';
 import {QRCodeSVG} from 'qrcode.react';
 import DeviceAssignment from './DeviceAssignment';
 import DeviceCreation from './DeviceCreation';
@@ -10,12 +10,12 @@ type Device = {
   deviceId:string;active:boolean|null;status:string|null;farmId:string|null;pondId:string|null;
   linkedAt:number|null;registeredAt:number|null;authConfigured:boolean;farmName:string|null;pondName:string|null;
 };
-type Props = {active:boolean;revision:number;actorUid:string;apiKey:string;api:(name:string,data?:unknown)=>Promise<any>;onOperation:(message:string, registryChanged?:boolean)=>Promise<void>};
+type Props = {active:boolean;revision:number;actorUid:string;apiKey:string;api:(name:string,data?:unknown)=>Promise<any>;onReport:(farmId:string,pondId:string)=>void;onOperation:(message:string, registryChanged?:boolean)=>Promise<void>};
 type DeviceInfo = {displayName:string;maintenanceNotes:string;setupAvailable:boolean};
 type DeviceFilters = {search:string;status:string};
 const defaultDeviceFilters: DeviceFilters = {search:'',status:''};
 
-function DeviceDetails({device, apiKey, api, onClose}: {device:Device;apiKey:string;api:Props['api'];onClose:()=>void}) {
+function DeviceDetails({device, apiKey, api, onClose, onReport}: {device:Device;apiKey:string;api:Props['api'];onClose:()=>void;onReport:Props['onReport']}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
   const [saving, setSaving] = useState(false);
@@ -99,6 +99,12 @@ function DeviceDetails({device, apiKey, api, onClose}: {device:Device;apiKey:str
             <dt>Pond</dt><dd>{device.pondName || device.pondId || 'Not assigned'}</dd>
             <dt>Linked</dt><dd>{device.linkedAt ? new Date(device.linkedAt).toLocaleString() : '—'}</dd>
           </dl>
+          {device.status === 'assigned' && device.farmId && device.pondId && (
+            <button type="button" className="secondary compact" disabled={saving} onClick={() => {
+              dialog.current?.close();
+              if (device.farmId && device.pondId) onReport(device.farmId,device.pondId);
+            }}><FileText size={15} aria-hidden="true"/>Current pond report</button>
+          )}
           {info && (
             <form className="device-info-form" onSubmit={save}>
               <label>Display name
@@ -121,7 +127,7 @@ function DeviceDetails({device, apiKey, api, onClose}: {device:Device;apiKey:str
   );
 }
 
-export default function DeviceRegistry({active,revision,actorUid,apiKey,api,onOperation}:Props) {
+export default function DeviceRegistry({active,revision,actorUid,apiKey,api,onOperation,onReport}:Props) {
   const [page,setPage]=useState<{devices:Device[];filters:DeviceFilters;cursor:string|null;next:string|null}|null>(null);
   const initialLoad = useRef(false);
   const loadedRevision = useRef(revision);
@@ -200,7 +206,7 @@ export default function DeviceRegistry({active,revision,actorUid,apiKey,api,onOp
         await onOperation(`Assignment updated for ${assignmentDevice.deviceId}.`);
       })}/>}
     {selectedDevice && <DeviceDetails key={selectedDevice.deviceId} device={selectedDevice}
-      apiKey={apiKey} api={api} onClose={() => setSelectedDevice(null)}/>}
+      apiKey={apiKey} api={api} onReport={onReport} onClose={() => setSelectedDevice(null)}/>}
     {error&&<p role="alert" className="error"><AlertTriangle size={18}/>{error}</p>}
     {pending&&<div className="banner device-recovery"><span><AlertTriangle size={18}/>An earlier device request may need reconciliation.</span><button className="secondary compact" disabled={busy} onClick={()=>void run(()=>perform(JSON.parse(pending)))}><RefreshCw size={15}/>Recover</button></div>}
     <div className="device-toolbar"><form onSubmit={event=>{event.preventDefault();void run(()=>load({search,status}));}}><div className="search-field"><Search size={17}/><input ref={searchInput} aria-label="Search Device ID" placeholder="Search device ID" value={search} onChange={event=>setSearch(event.target.value)}/></div><select aria-label="Device status" value={status} onChange={event=>setStatus(event.target.value)}><option value="">All states</option><option value="available">Available</option><option value="assigned">Assigned</option><option value="inactive">Inactive</option></select><button className="secondary" disabled={busy}><Search size={16}/>Search</button></form><button type="button" disabled={busy} onClick={()=>setShowCreation(true)} aria-haspopup="dialog"><Plus size={17}/>Create device</button></div>

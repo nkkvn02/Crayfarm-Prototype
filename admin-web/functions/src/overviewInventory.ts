@@ -1,6 +1,6 @@
 import type {App} from 'firebase-admin/app';
 
-export async function countOverviewInventory(app: App, emulatorHost?: string) {
+export async function shallowRegistryKeys(app: App, path: string[], emulatorHost?: string) {
   const {databaseURL, credential} = app.options;
   if (!databaseURL || (!emulatorHost && !credential)) {
     throw new Error('Inventory database is not configured.');
@@ -12,8 +12,7 @@ export async function countOverviewInventory(app: App, emulatorHost?: string) {
   const token = emulatorHost ? 'owner' : (await credential!.getAccessToken()).access_token;
   const origin = emulatorHost ? `http://${emulatorHost}` : database.origin;
 
-  async function count(collection: 'farms' | 'devices') {
-    const url = new URL(`/${collection}.json`, origin);
+    const url = new URL(`/${path.map(encodeURIComponent).join('/')}.json`, origin);
     url.searchParams.set('shallow', 'true');
     if (emulatorHost) url.searchParams.set('ns', database.hostname.split('.')[0]);
     const response = await fetch(url, {
@@ -21,15 +20,18 @@ export async function countOverviewInventory(app: App, emulatorHost?: string) {
       redirect: 'error',
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw new Error(`Could not load the ${collection} count.`);
+    if (!response.ok) throw new Error('Could not read registry keys.');
     const entries: unknown = await response.json();
-    if (entries === null) return 0;
+    if (entries === null) return [];
     if (typeof entries !== 'object' || Array.isArray(entries)) {
-      throw new Error(`Invalid ${collection} registry response.`);
+      throw new Error('Invalid registry response.');
     }
-    return Object.keys(entries).length;
-  }
+    return Object.keys(entries);
+}
 
-  const [farms, devices] = await Promise.all([count('farms'), count('devices')]);
-  return {farms, devices};
+export async function countOverviewInventory(app: App, emulatorHost?: string) {
+  const [farms, devices] = await Promise.all([
+    shallowRegistryKeys(app, ['farms'], emulatorHost), shallowRegistryKeys(app, ['devices'], emulatorHost),
+  ]);
+  return {farms:farms.length, devices:devices.length};
 }

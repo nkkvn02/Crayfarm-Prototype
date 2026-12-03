@@ -16,6 +16,7 @@ const {countOverviewInventory} = functionsRequire('./lib/overviewInventory.js');
 const {filterHumanAccounts, readDeviceRegistryPage} = functionsRequire('./lib/deviceRegistry.js');
 const {createDevice} = functionsRequire('./lib/deviceProvisioning.js');
 const {deviceSetupKey, readDeviceSetup} = functionsRequire('./lib/deviceSetup.js');
+const {reportLocations, readPondReport} = functionsRequire('./lib/pondReports.js');
 const {changeDeviceRecord, deleteRegisteredDevice, resumeMatchingDeviceOperation} = functionsRequire('./lib/deviceLifecycle.js');
 const {archivedResignations, matchesDirectoryFilters, summarizeOverviewAccounts} = functionsRequire('./lib/inactiveAccounts.js');
 const deploymentMode = process.env.CRAYFARM_DEPLOYMENT_MODE?.trim().toLowerCase();
@@ -234,6 +235,19 @@ const handlers = {
     return {farms:farms.slice(0,25),cursor:cursor??null};
   },
   farmDetails: readFarmDetails,
+  pondReportLocations: async data => {
+    try { return await reportLocations(app, db, data.farmId); }
+    catch (error) { throw deviceFailure(error); }
+  },
+  pondReport: async data => {
+    try { return await readPondReport(db, data); }
+    catch (error) {
+      if (error?.message === 'report-too-large') {
+        throw Object.assign(new Error('Choose a shorter period to download this report.'), {status:412});
+      }
+      throw deviceFailure(error);
+    }
+  },
   deviceDirectory: async data => {
     if(data.status&&!['available','assigned','inactive'].includes(data.status))throw Object.assign(new Error('Invalid status.'),{status:400});
     if(data.search){if(typeof data.search!=='string')throw Object.assign(new Error('Invalid search.'),{status:400});const deviceId=key(data.search.toUpperCase());const snapshot=await db.ref(`devices/${deviceId}`).get();const device=snapshot.exists()?await deviceView(deviceId,snapshot.val()):null;return {devices:device&&(!data.status||device.status===data.status)?[device]:[],cursor:null};}
